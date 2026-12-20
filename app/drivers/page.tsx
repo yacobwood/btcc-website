@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getDrivers, getFormerDrivers, CURRENT_SEASON } from "@/lib/data";
-import { plural, summarizeCareer, yearSpan, type CareerSummary } from "@/lib/careers";
+import { headlineTotals, plural, summarizeCareer, yearSpan, type CareerSummary } from "@/lib/careers";
 import type { DriverCareer } from "@/lib/types";
 import { slugify } from "@/lib/slug";
 import SectionHeading from "@/components/SectionHeading";
@@ -32,11 +32,12 @@ function groupByLastSeason(former: DriverCareer[]): Array<[number, FormerEntry[]
     ]);
 }
 
-function careerLine(summary: CareerSummary): string {
+// Same headline wins and titles as the driver's own page.
+function careerLine(career: DriverCareer, summary: CareerSummary): string {
   const span = yearSpan(summary.firstYear, summary.lastYear);
-  const titles = summary.championYears.length;
+  const { wins, titles } = headlineTotals(career, summary);
   if (titles > 0) return `${span} · ${plural(titles, "title")}`;
-  if (summary.wins > 0) return `${span} · ${plural(summary.wins, "win")}`;
+  if (wins > 0) return `${span} · ${plural(wins, "win")}`;
   return span;
 }
 
@@ -98,7 +99,7 @@ export default async function DriversIndexPage() {
                       <p className="truncate font-semibold text-foreground group-hover:text-btcc-yellow">
                         {career.name}
                       </p>
-                      <p className="truncate text-xs text-muted sm:text-sm">{careerLine(summary)}</p>
+                      <p className="truncate text-xs text-muted sm:text-sm">{careerLine(career, summary)}</p>
                     </Link>
                   ))}
                 </div>

@@ -37,8 +37,11 @@ grid (146 of them), from `data/driver_careers.json` (built in the app repo by
 `tools/scraper/build_driver_careers.py`). Current drivers win: `getDriverProfile()` in `lib/data.ts`
 checks `drivers.json` first and only then the careers file, the same order the app uses. A former
 driver's page (`components/FormerDriverProfile.tsx`) has career totals summed from the seasons, a
-season-by-season table and the app's footnotes (btcc.net's official all-time count where higher;
-poles are a minimum). No photo or car number on purpose: photos are keyed by car number, so an old
+season-by-season table and the app's footnotes. For the 8 careers that began before the archive
+(`allTime`), wins and titles show btcc.net's official all-time count instead (`headlineTotals()` in
+`lib/careers.ts`, also used by the `/drivers` list), so Jason Plato reads 97 wins and 2 titles as on
+btcc.net and the app's Records screen. The footnote then gives the archive's own figures ("83 wins
+and 1 title since then"). Another footnote says poles are a minimum. No photo or car number on purpose: photos are keyed by car number, so an old
 number would show whoever races with it now. `/drivers` lists them below the grid, grouped by the
 last season they raced. Round results tables link every driver with a profile (`SessionTabs`
 `driverSlugs`, worked out per round on the server).

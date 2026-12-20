@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { DriverCareer } from "@/lib/types";
-import { careerNotes, plural, summarizeCareer, yearSpan } from "@/lib/careers";
+import { careerNotes, headlineTotals, plural, summarizeCareer, yearSpan } from "@/lib/careers";
 import Panel from "./Panel";
 import PositionBadge from "./PositionBadge";
 import SectionHeading from "./SectionHeading";
@@ -32,7 +32,9 @@ export default function FormerDriverProfile({
   const summary = summarizeCareer(career);
   const notes = careerNotes(career, summary, archiveFirstYear);
   const seasons = [...career.history].sort((a, b) => b.year - a.year);
-  const titles = summary.championYears.length;
+  // Official all-time wins and titles where btcc.net has a higher count.
+  const headline = headlineTotals(career, summary);
+  const titles = headline.titles;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -42,7 +44,7 @@ export default function FormerDriverProfile({
   };
 
   const tiles: Array<{ label: string; value: string | number; accent?: string }> = [
-    { label: "Wins", value: summary.wins, accent: summary.wins > 0 ? "text-btcc-yellow" : undefined },
+    { label: "Wins", value: headline.wins, accent: headline.wins > 0 ? "text-btcc-yellow" : undefined },
     { label: "Podiums", value: summary.podiums, accent: "text-stat-podiums" },
     { label: "Poles*", value: summary.poles, accent: "text-stat-poles" },
     { label: "Fastest laps", value: summary.fastestLaps, accent: "text-stat-fastest-laps" },
@@ -79,7 +81,10 @@ export default function FormerDriverProfile({
             Last team: <span className="text-foreground">{summary.lastTeam}</span>
           </p>
         )}
-        {titles > 0 && (
+        {/* Only the archive's title years have a known year (Plato's 2010; his
+            other title predates the archive), so the chips can be fewer than
+            the Titles figure. */}
+        {summary.championYears.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-2">
             {summary.championYears.map((year) => (
               <span

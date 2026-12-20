@@ -47,20 +47,46 @@ export function yearSpan(first: number, last: number): string {
   return first === last ? String(first) : `${first}-${last}`;
 }
 
-// Footnotes under the totals, worded as in the app. The official all-time
-// line appears only where btcc.net's count is higher than the archive's.
+// Wins and titles for the headline figures: btcc.net's official all-time
+// count for a career that began before the archive (allTime, 8 drivers such
+// as Jason Plato), otherwise the archive's own sums. Same rule as the app's
+// DriverDetailScreen with the figures the app's Records screen shows. Plato reads
+// 97 wins and 2 titles rather than the 83 and 1 the archive holds.
+export function headlineTotals(
+  career: DriverCareer,
+  summary: CareerSummary
+): { wins: number; titles: number } {
+  return {
+    wins: Math.max(summary.wins, career.allTime?.wins ?? 0),
+    titles: Math.max(summary.championYears.length, career.allTime?.championships ?? 0),
+  };
+}
+
+// "no wins" reads better than "0 wins" in a sentence (Kelvin Burt's two
+// official wins both came before the archive).
+function countOf(count: number, word: string): string {
+  return count === 0 ? `no ${word}s` : plural(count, word);
+}
+
+// Footnotes under the totals, worded as in the app. When the official count
+// headlines wins or titles, the note gives the archive's own figures so the
+// season-by-season table still adds up.
 export function careerNotes(
   career: DriverCareer,
   summary: CareerSummary,
   archiveFirstYear: number | null
 ): string[] {
   const notes: string[] = [];
-  if (career.allTime) {
-    const parts = [plural(career.allTime.wins, "win")];
-    if (career.allTime.championships > 0) parts.push(plural(career.allTime.championships, "title"));
-    notes.push(`Official all-time count from btcc.net: ${parts.join(" and ")}.`);
-  }
-  if (archiveFirstYear !== null && summary.firstYear === archiveFirstYear) {
+  const headline = headlineTotals(career, summary);
+  const archiveTitles = summary.championYears.length;
+  const sinceArchive: string[] = [];
+  if (headline.wins > summary.wins) sinceArchive.push(countOf(summary.wins, "win"));
+  if (headline.titles > archiveTitles) sinceArchive.push(countOf(archiveTitles, "title"));
+  if (sinceArchive.length) {
+    notes.push(
+      `Wins and titles are btcc.net's official all-time count. Other figures start in ${archiveFirstYear ?? summary.firstYear}, the first season in this archive (${sinceArchive.join(" and ")} since then).`
+    );
+  } else if (archiveFirstYear !== null && summary.firstYear === archiveFirstYear) {
     notes.push(
       `Season figures start in ${archiveFirstYear}, the first season in this archive.`
     );
