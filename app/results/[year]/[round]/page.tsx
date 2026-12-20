@@ -2,11 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import {
+  getDriverSlugIndex,
   getRoundResults,
   getSeasonResults,
   CURRENT_SEASON,
 } from "@/lib/data";
-import { slugify } from "@/lib/slug";
+import { nameKey, slugify } from "@/lib/slug";
 import SectionHeading from "@/components/SectionHeading";
 import Panel from "@/components/Panel";
 import SessionTabs from "@/components/SessionTabs";
@@ -33,6 +34,17 @@ export default async function RoundResultsPage({
   const result = await getRoundResults(yearNum, roundNum);
   if (!result) notFound();
 
+  // Link each driver with a profile, current or former. Only this round's
+  // names go to the client component.
+  const slugIndex = await getDriverSlugIndex();
+  const driverSlugs: Record<string, string> = {};
+  for (const race of result.races) {
+    for (const row of race.results) {
+      const slug = slugIndex.get(nameKey(row.driver));
+      if (slug) driverSlugs[row.driver] = slug;
+    }
+  }
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
       <Link
@@ -56,7 +68,7 @@ export default async function RoundResultsPage({
         />
       </div>
       <Panel>
-        <SessionTabs races={result.races} />
+        <SessionTabs races={result.races} driverSlugs={driverSlugs} />
       </Panel>
     </div>
   );

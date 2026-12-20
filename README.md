@@ -16,7 +16,7 @@ No separate backend. Every page fetches the same JSON the app itself consumes at
 from `raw.githubusercontent.com/yacobwood/BTCC/main/data/*.json`, via Next's `fetch(...,
 {next: {revalidate}})` (ISR) - see `lib/data.ts`. Revalidate windows are set per file to match how
 often that data actually changes (standings/results/news: minutes during a race weekend; calendar/
-drivers/circuits: hours to a day).
+drivers/circuits: hours to a day; driver_careers.json: a day).
 
 Two intentional deviations from the raw source data, both documented in code:
 - `lib/data.ts`'s `getTracks()` corrects a known bug in the upstream `tracks.json` (Silverstone's
@@ -29,6 +29,27 @@ Two intentional deviations from the raw source data, both documented in code:
 `/`, `/news` (+ `/news/[slug]`), `/results` (+ `/results/[year]` + `/results/[year]/[round]`),
 `/calendar`, `/circuits` (+ `/circuits/[slug]`), `/drivers` (+ `/drivers/[slug]`), `/teams`
 (+ `/teams/[slug]`).
+
+### Former drivers
+
+`/drivers/[slug]` also renders every driver from the 2004-2025 archive who isn't on the current
+grid (146 of them), from `data/driver_careers.json` (built in the app repo by
+`tools/scraper/build_driver_careers.py`). Current drivers win: `getDriverProfile()` in `lib/data.ts`
+checks `drivers.json` first and only then the careers file, the same order the app uses. A former
+driver's page (`components/FormerDriverProfile.tsx`) has career totals summed from the seasons, a
+season-by-season table and the app's footnotes (btcc.net's official all-time count where higher;
+poles are a minimum). No photo or car number on purpose: photos are keyed by car number, so an old
+number would show whoever races with it now. `/drivers` lists them below the grid, grouped by the
+last season they raced. Round results tables link every driver with a profile (`SessionTabs`
+`driverSlugs`, worked out per round on the server).
+
+Slugs: `lib/slug.ts`'s `slugify()` folds accents and drops punctuation (`paul-oneill`,
+`aron-taylor-smith`), the same slug as the app's `driverSlug()` and the careers file. URLs are always
+built from the name, never from the careers file's own `slug` field. Lookups match on `nameKey()`
+(case, accents, spaces and punctuation dropped), so older app share links (`paul-o'neill`), the
+pre-accent-folding slug (`rn-taylor-smith`) and other spellings (`robert-collard`) resolve and get a
+308 to the canonical URL. Android opens `/drivers/` links in the app when it's installed; app builds
+from before the former-driver profiles only know current drivers.
 
 News deliberately shows only this operation's own original editorial (`hub_news.json`'s "Flying
 Lap" digests) - not a mirror of btcc.net's own articles.

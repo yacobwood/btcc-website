@@ -12,8 +12,10 @@ import type {
   HubNewsPost,
   GallerySeasonFile,
   GalleryAlbumDetail,
+  DriverCareer,
+  DriverCareersFile,
 } from "./types";
-import { slugify } from "./slug";
+import { slugify, legacySlugify, nameKey } from "./slug";
 
 // Every fetcher pulls the same GitHub-raw JSON the BTCC Hub app itself
 // fetches at runtime (src/api/client.js in the BTCC repo) - no separate
@@ -58,9 +60,82 @@ export async function getDrivers(): Promise<Driver[]> {
   return file.drivers;
 }
 
-export async function getDriver(slug: string): Promise<Driver | undefined> {
+// Career history for every driver in the 2004-2025 standings. Only changes
+// when a season archive is corrected in the app repo - cache for a day.
+export async function getDriverCareers(): Promise<DriverCareersFile> {
+  return getJson<DriverCareersFile>("driver_careers.json", 86400);
+}
+
+export type DriverProfile =
+  | { kind: "current"; slug: string; driver: Driver }
+  | {
+      kind: "former";
+      slug: string;
+      career: DriverCareer;
+      // The archive's first season: a career starting then may have earlier
+      // seasons the archive doesn't hold.
+      archiveFirstYear: number | null;
+    };
+
+function decodeSlug(slug: string): string {
+  try {
+    return decodeURIComponent(slug);
+  } catch {
+    return slug;
+  }
+}
+
+// The profile /drivers/<slug> shows: the current grid entry when the driver
+// is on it, otherwise their career, the same order the app uses. Matched on
+// nameKey, so the app's older share links ("paul-o'neill", "árón-taylor-smith")
+// and other spellings still resolve; the page redirects them to `slug`.
+// Current drivers never wait on driver_careers.json.
+export async function getDriverProfile(slug: string): Promise<DriverProfile | undefined> {
+  const wanted = decodeSlug(slug);
+  const key = nameKey(wanted);
+  if (!key) return undefined;
+
   const drivers = await getDrivers();
-  return drivers.find((d) => slugify(d.name) === slug);
+  const current = drivers.find(
+    (d) => nameKey(d.name) === key || legacySlugify(d.name) === wanted
+  );
+  if (current) return { kind: "current", slug: slugify(current.name), driver: current };
+
+  const careers = await getDriverCareers();
+  const career = careers.drivers.find(
+    (c) =>
+      [c.name, ...(c.aliases ?? [])].some((n) => nameKey(n) === key) ||
+      legacySlugify(c.name) === wanted
+  );
+  if (!career) return undefined;
+  return {
+    kind: "former",
+    slug: slugify(career.name),
+    career,
+    archiveFirstYear: careers.years[0] ?? null,
+  };
+}
+
+// Careers of drivers who aren't on the current grid.
+export async function getFormerDrivers(): Promise<DriverCareer[]> {
+  const [drivers, careers] = await Promise.all([getDrivers(), getDriverCareers()]);
+  const currentKeys = new Set(drivers.map((d) => nameKey(d.name)));
+  return careers.drivers.filter((c) => !currentKeys.has(nameKey(c.name)));
+}
+
+// nameKey -> profile slug for every spelling of every driver with a page, so
+// a results row can link its driver. Current drivers take precedence.
+export async function getDriverSlugIndex(): Promise<Map<string, string>> {
+  const [drivers, careers] = await Promise.all([getDrivers(), getDriverCareers()]);
+  const index = new Map<string, string>();
+  for (const d of drivers) index.set(nameKey(d.name), slugify(d.name));
+  for (const c of careers.drivers) {
+    for (const n of [c.name, ...(c.aliases ?? [])]) {
+      const k = nameKey(n);
+      if (k && !index.has(k)) index.set(k, slugify(c.name));
+    }
+  }
+  return index;
 }
 
 export async function getTeams(): Promise<Team[]> {

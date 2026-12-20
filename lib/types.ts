@@ -82,6 +82,45 @@ export interface DriversFile {
   teams: Team[];
 }
 
+// data/driver_careers.json, built in the BTCC repo by
+// tools/scraper/build_driver_careers.py from the 2004-2025 season archives.
+// pos/points/wins/team/champion come from each season's official standings;
+// podiums/poles/fastestLaps/dnfs are counted from the race results (poles are
+// incomplete in older seasons, so they are a minimum).
+export interface CareerSeason {
+  year: number;
+  team: string;
+  pos: number;
+  points: number;
+  wins: number;
+  podiums: number;
+  poles: number;
+  fastestLaps: number;
+  dnfs: number;
+  champion?: boolean;
+}
+
+export interface DriverCareer {
+  name: string;
+  // Not used by this site: URLs come from slugify(name), so a careers file
+  // written before its slugs were URL-clean ("paul-o'neill") can't make a
+  // page redirect to itself.
+  slug: string;
+  // Other spellings in the standings or results ("Robert Collard").
+  aliases?: string[];
+  history: CareerSeason[];
+  // btcc.net's official all-time count, present only when a career began
+  // before the archive and that count is higher than the archive's.
+  allTime?: { wins: number; championships: number };
+}
+
+export interface DriverCareersFile {
+  // [first, last] season in the archive.
+  years: number[];
+  // Everyone in a season's standings, current drivers included.
+  drivers: DriverCareer[];
+}
+
 export interface StandingEntry {
   pos: number;
   car: string;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { RaceSession } from "@/lib/types";
 import PositionBadge from "./PositionBadge";
 
@@ -15,7 +16,15 @@ function shortLabel(label: string): string {
   return label;
 }
 
-export default function SessionTabs({ races }: { races: RaceSession[] }) {
+// driverSlugs: results-row driver name -> /drivers/<slug>, worked out on the
+// server for this round's names only. A name with no profile stays plain text.
+export default function SessionTabs({
+  races,
+  driverSlugs = {},
+}: {
+  races: RaceSession[];
+  driverSlugs?: Record<string, string>;
+}) {
   const [active, setActive] = useState(0);
   const session = races[active];
 
@@ -57,7 +66,18 @@ export default function SessionTabs({ races }: { races: RaceSession[] }) {
                   <PositionBadge pos={row.pos} />
                 </td>
                 <td className="py-2.5 font-semibold text-foreground">
-                  #{row.no} {row.driver}
+                  {driverSlugs[row.driver] ? (
+                    <Link
+                      href={`/drivers/${driverSlugs[row.driver]}`}
+                      className="hover:text-btcc-yellow"
+                    >
+                      #{row.no} {row.driver}
+                    </Link>
+                  ) : (
+                    <>
+                      #{row.no} {row.driver}
+                    </>
+                  )}
                 </td>
                 <td className="py-2.5 text-muted">{row.team}</td>
                 <td className="py-2.5 text-right tabular-nums text-foreground">

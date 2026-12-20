@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
-import { getDriver, getDrivers } from "@/lib/data";
+import { getDriverProfile, getDrivers, getFormerDrivers } from "@/lib/data";
+import { careerDescription, summarizeCareer } from "@/lib/careers";
 import { slugify } from "@/lib/slug";
 import DriverAvatar from "@/components/DriverAvatar";
+import FormerDriverProfile from "@/components/FormerDriverProfile";
 
 const FALLBACK_DESCRIPTION = (name: string, team: string) =>
   `${name} - ${team}, British Touring Car Championship.`;
@@ -14,14 +16,27 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const driver = await getDriver(slug);
-  if (!driver) return {};
+  const profile = await getDriverProfile(slug);
+  if (!profile) return {};
+  const canonical = `/drivers/${profile.slug}`;
+
+  if (profile.kind === "former") {
+    const { career } = profile;
+    return {
+      title: `${career.name} - BTCC career`,
+      description: careerDescription(career, summarizeCareer(career)),
+      alternates: { canonical },
+    };
+  }
+
+  const { driver } = profile;
   return {
     title: driver.name,
     description: driver.bio
       ? driver.bio.slice(0, 155)
       : FALLBACK_DESCRIPTION(driver.name, driver.team),
     openGraph: driver.imageUrl ? { images: [driver.imageUrl] } : undefined,
+    alternates: { canonical },
   };
 }
 
@@ -31,9 +46,19 @@ export default async function DriverPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const driver = await getDriver(slug);
-  if (!driver) notFound();
+  const profile = await getDriverProfile(slug);
+  if (!profile) notFound();
+  // Older app share links ("paul-o'neill"), the pre-accent-folding slug
+  // ("rn-taylor-smith") and other spellings ("robert-collard") all land here.
+  if (profile.slug !== slug) permanentRedirect(`/drivers/${profile.slug}`);
 
+  if (profile.kind === "former") {
+    return (
+      <FormerDriverProfile career={profile.career} archiveFirstYear={profile.archiveFirstYear} />
+    );
+  }
+
+  const { driver } = profile;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -81,7 +106,12 @@ export default async function DriverPage({
   );
 }
 
+// Current grid plus every former driver, so all 170-odd pages are built
+// ahead of the first visit (both files are fetched once and cached).
 export async function generateStaticParams() {
-  const drivers = await getDrivers();
-  return drivers.map((d) => ({ slug: slugify(d.name) }));
+  const [drivers, former] = await Promise.all([getDrivers(), getFormerDrivers()]);
+  return [
+    ...drivers.map((d) => ({ slug: slugify(d.name) })),
+    ...former.map((c) => ({ slug: slugify(c.name) })),
+  ];
 }

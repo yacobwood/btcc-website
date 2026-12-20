@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import {
   getHubNews,
   getDrivers,
+  getFormerDrivers,
   getTeams,
   getTrackEntries,
   EARLIEST_RESULTS_YEAR,
@@ -12,9 +13,10 @@ import { slugify } from "@/lib/slug";
 const BASE_URL = "https://btcchub.vercel.app";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [news, drivers, teams, circuits] = await Promise.all([
+  const [news, drivers, former, teams, circuits] = await Promise.all([
     getHubNews(),
     getDrivers(),
+    getFormerDrivers(),
     getTeams(),
     getTrackEntries(),
   ]);
@@ -38,6 +40,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: "weekly" as const,
   }));
 
+  // Former drivers' careers are fixed, so they change only when an archive
+  // season is corrected.
+  const formerDriverRoutes = former.map((c) => ({
+    url: `${BASE_URL}/drivers/${slugify(c.name)}`,
+    changeFrequency: "yearly" as const,
+  }));
+
   const teamRoutes = teams.map((t) => ({
     url: `${BASE_URL}/teams/${slugify(t.name)}`,
     changeFrequency: "weekly" as const,
@@ -48,5 +57,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: "monthly" as const,
   }));
 
-  return [...staticRoutes, ...years, ...newsRoutes, ...driverRoutes, ...teamRoutes, ...circuitRoutes];
+  return [...staticRoutes, ...years, ...newsRoutes, ...driverRoutes, ...formerDriverRoutes, ...teamRoutes, ...circuitRoutes];
 }
