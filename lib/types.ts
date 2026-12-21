@@ -98,6 +98,10 @@ export interface CareerSeason {
   fastestLaps: number;
   dnfs: number;
   champion?: boolean;
+  // A season before the archive in a class championship (Production,
+  // 2000-2003): pos is 0 and the class position is here instead.
+  class?: string;
+  classPos?: number;
 }
 
 export interface DriverCareer {
@@ -109,13 +113,15 @@ export interface DriverCareer {
   // Other spellings in the standings or results ("Robert Collard").
   aliases?: string[];
   history: CareerSeason[];
-  // btcc.net's official all-time count, present only when a career began
-  // before the archive and that count is higher than the archive's.
+  // btcc.net's official all-time count, present only when it is higher
+  // than the whole history adds up to (seasons before the archive are in
+  // history too, so no former driver has it today).
   allTime?: { wins: number; championships: number };
 }
 
 export interface DriverCareersFile {
-  // [first, last] season in the archive.
+  // [first, last] season in the archive. A history can start earlier: the
+  // seasons before it come from Wikipedia's results tables.
   years: number[];
   // Everyone in a season's standings, current drivers included.
   drivers: DriverCareer[];

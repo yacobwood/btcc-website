@@ -30,7 +30,7 @@ export default function FormerDriverProfile({
   archiveFirstYear: number | null;
 }) {
   const summary = summarizeCareer(career);
-  const notes = careerNotes(career, summary, archiveFirstYear);
+  const notes = careerNotes(career, summary);
   const seasons = [...career.history].sort((a, b) => b.year - a.year);
   // Official all-time wins and titles where btcc.net has a higher count.
   const headline = headlineTotals(career, summary);
@@ -81,9 +81,9 @@ export default function FormerDriverProfile({
             Last team: <span className="text-foreground">{summary.lastTeam}</span>
           </p>
         )}
-        {/* Only the archive's title years have a known year (Plato's 2010; his
-            other title predates the archive), so the chips can be fewer than
-            the Titles figure. */}
+        {/* One chip per title season. The history covers the whole career
+            (seasons before the archive included), so this matches the
+            Titles figure unless btcc.net counts one the seasons don't show. */}
         {summary.championYears.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-2">
             {summary.championYears.map((year) => (
@@ -145,15 +145,29 @@ export default function FormerDriverProfile({
                 <tbody key={s.year} className="border-t border-border">
                   <tr>
                     <td className="pb-1 pr-2 pt-2.5 sm:pb-2.5">
-                      <Link
-                        href={`/results/${s.year}`}
-                        className="font-display text-base font-bold text-foreground hover:text-btcc-yellow"
-                      >
-                        {s.year}
-                      </Link>
+                      {/* Only archive seasons have a results page. */}
+                      {archiveFirstYear !== null && s.year >= archiveFirstYear ? (
+                        <Link
+                          href={`/results/${s.year}`}
+                          className="font-display text-base font-bold text-foreground hover:text-btcc-yellow"
+                        >
+                          {s.year}
+                        </Link>
+                      ) : (
+                        <span className="font-display text-base font-bold text-foreground">{s.year}</span>
+                      )}
                     </td>
                     <td className="pb-1 pr-2 pt-2.5 sm:pb-2.5">
-                      {s.pos > 0 ? <PositionBadge pos={s.pos} /> : <span className="text-muted">-</span>}
+                      {s.pos > 0 ? (
+                        <PositionBadge pos={s.pos} />
+                      ) : s.classPos ? (
+                        // A class championship (Production), not the overall one.
+                        <span className="whitespace-nowrap text-xs font-bold text-muted">
+                          P{s.classPos} <span className="uppercase">{s.class}</span>
+                        </span>
+                      ) : (
+                        <span className="text-muted">-</span>
+                      )}
                     </td>
                     <td className="hidden pb-2.5 pr-3 pt-2.5 text-muted sm:table-cell">{s.team || "-"}</td>
                     {STAT_COLUMNS.map((col) => (

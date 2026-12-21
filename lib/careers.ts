@@ -48,10 +48,10 @@ export function yearSpan(first: number, last: number): string {
 }
 
 // Wins and titles for the headline figures: btcc.net's official all-time
-// count for a career that began before the archive (allTime, 8 drivers such
-// as Jason Plato), otherwise the archive's own sums. Same rule as the app's
-// DriverDetailScreen with the figures the app's Records screen shows. Plato reads
-// 97 wins and 2 titles rather than the 83 and 1 the archive holds.
+// count where it is higher than the seasons add up to (allTime), otherwise
+// the sums. Every career that began before the archive now adds up to
+// btcc.net's count (Plato 97 and 2), so allTime is a fallback. Same rule as
+// the app's DriverDetailScreen.
 export function headlineTotals(
   career: DriverCareer,
   summary: CareerSummary
@@ -62,34 +62,26 @@ export function headlineTotals(
   };
 }
 
-// "no wins" reads better than "0 wins" in a sentence (Kelvin Burt's two
-// official wins both came before the archive).
+// "no wins" reads better than "0 wins" in a sentence.
 function countOf(count: number, word: string): string {
   return count === 0 ? `no ${word}s` : plural(count, word);
 }
 
-// Footnotes under the totals, worded as in the app. When the official count
-// headlines wins or titles, the note gives the archive's own figures so the
-// season-by-season table still adds up.
-export function careerNotes(
-  career: DriverCareer,
-  summary: CareerSummary,
-  archiveFirstYear: number | null
-): string[] {
+// Footnotes under the totals, worded as in the app. The history covers the
+// whole career, so the only note left is for an official count above the
+// seasons' own sums: it says what they add up to so the table reconciles.
+export function careerNotes(career: DriverCareer, summary: CareerSummary): string[] {
   const notes: string[] = [];
   const headline = headlineTotals(career, summary);
-  const archiveTitles = summary.championYears.length;
-  const sinceArchive: string[] = [];
-  if (headline.wins > summary.wins) sinceArchive.push(countOf(summary.wins, "win"));
-  if (headline.titles > archiveTitles) sinceArchive.push(countOf(archiveTitles, "title"));
-  if (sinceArchive.length) {
-    notes.push(
-      `Wins and titles are btcc.net's official all-time count. Other figures start in ${archiveFirstYear ?? summary.firstYear}, the first season in this archive (${sinceArchive.join(" and ")} since then).`
-    );
-  } else if (archiveFirstYear !== null && summary.firstYear === archiveFirstYear) {
-    notes.push(
-      `Season figures start in ${archiveFirstYear}, the first season in this archive.`
-    );
+  const higherWins = headline.wins > summary.wins;
+  const higherTitles = headline.titles > summary.championYears.length;
+  if (higherWins || higherTitles) {
+    const which =
+      higherWins && higherTitles ? "Wins and titles are" : higherWins ? "Wins are" : "Titles are";
+    const sums: string[] = [];
+    if (higherWins) sums.push(countOf(summary.wins, "win"));
+    if (higherTitles) sums.push(countOf(summary.championYears.length, "title"));
+    notes.push(`${which} btcc.net's official all-time count. The seasons below add up to ${sums.join(" and ")}.`);
   }
   notes.push("*Pole data for older seasons is incomplete, so poles are a minimum.");
   return notes;
